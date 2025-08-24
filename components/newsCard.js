@@ -15,7 +15,7 @@ export function createNewsCard(newsItem) {
   textContainer.appendChild(title);
 
   const author = document.createElement("p");
-  author.textContent = `Auteur : ${newsItem.author || "Uknown"}`;
+  author.textContent = `Author : ${newsItem.author || "Uknown"}`;
   textContainer.appendChild(author);
 
   card.appendChild(textContainer);

@@ -1,27 +1,12 @@
 import { createNavbar } from "./components/navbar.js";
 import { showNews } from "./pages/homeNews.js";
 import { showNewsForm } from "./pages/addNew.js";
+import { showNewsDetail } from "./pages/detail.js";
+import { getNews } from "./api.js";
 
 const defaultNavItems = [
   { href: "home", text: "Home" },
   { href: "create", text: "Create a new card" },
-];
-
-const sampleNews = [
-  {
-    title: "Nouvelle importante !",
-    author: "Jean Dupont",
-    urlToImage: "https://via.placeholder.com/120x80",
-    description: "Une courte description",
-    content: "Contenu complet de la news",
-  },
-  {
-    title: "Breaking news",
-    author: "Alice Martin",
-    urlToImage: "https://via.placeholder.com/120x80",
-    description: "Description courte",
-    content: "Contenu complet",
-  },
 ];
 
 const root = document.getElementById("root");
@@ -32,20 +17,54 @@ const nav = createNavbar(defaultNavItems);
 root.prepend(nav);
 root.appendChild(main);
 
+let sampleNews = [];
+
+async function initNews() {
+  localStorage.clear();
+  const storedNews = localStorage.getItem("news");
+  if (storedNews) {
+    sampleNews = JSON.parse(storedNews);
+  } else {
+    sampleNews = await getNews();
+    localStorage.setItem("news", JSON.stringify(sampleNews));
+  }
+
+  loadPage(window.location.hash || "#home");
+}
+
+function updateNewsStorage(newsArray) {
+  localStorage.setItem("news", JSON.stringify(newsArray));
+}
+
 function loadPage(page = "#home") {
   main.innerHTML = "";
   let content;
 
-  switch (page) {
-    case "#home":
+  switch (true) {
+    case page === "#home":
       content = showNews(sampleNews);
       break;
 
-    case "#create":
+    case page === "#create":
       content = showNewsForm((newNews) => {
         sampleNews.push(newNews);
+        updateNewsStorage(sampleNews);
         window.location.hash = "#home";
       });
+      break;
+
+    case page.startsWith("#detail-"):
+      const key = decodeURIComponent(page.replace("#detail-", ""));
+      console.log(key);
+
+      const newsItem = sampleNews.find((n) => n.id === key || n.title === key);
+
+      if (newsItem) {
+        content = showNewsDetail(newsItem);
+      } else {
+        content = document.createElement("div");
+        content.textContent = "News not found";
+      }
       break;
 
     default:
@@ -61,4 +80,4 @@ window.addEventListener("hashchange", () => {
   loadPage(window.location.hash);
 });
 
-loadPage(window.location.hash);
+await initNews();
